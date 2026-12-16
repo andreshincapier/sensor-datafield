@@ -3,7 +3,7 @@
 # Makes the fonts of the field into resources/fonts, from art/fonts/Roboto-wdth-wght.ttf
 # (Roboto, SIL Open Font License: art/fonts/OFL-Roboto.txt):
 #
-#   f22, f19, f16, f14   the figures, semibold, with f14 for particularly narrow readings
+#   f19, f16, f14        the figures, semibold: f19 standard, f16 and f14 for narrow readings
 #   c13                 the small texts ("Radar", "3 s"), medium, capitals 13 px high
 #
 # The Edge 850 has no scalable fonts for apps and its own sizes jump from 19 to 23 px, so every
@@ -16,7 +16,7 @@ mkdir -p bin resources/fonts
 [ bin/bmfont -nt tools/bmfont.swift ] || swiftc -O -o bin/bmfont tools/bmfont.swift
 TTF=art/fonts/Roboto-wdth-wght.ttf
 OUT=resources/fonts
-FIG=(22 19 16 14)       # digit heights, aligned with the reading icons in tools/icons.sh
+FIG=(19 16 14)          # the standard size matches the reading icons in tools/icons.sh
 FIG_W=600
 CAP=13                  # capital height of the small texts
 CAP_W=500

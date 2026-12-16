@@ -23,7 +23,7 @@ Los cuatro sensores conectados en el simulador del Edge 850.
 | | |
 |---|---|
 | Compila sin avisos con comprobación de tipos estricta (`-l 3`) para `edge850` | ✅ |
-| 28 pruebas unitarias: historial, lecturas, batería, toques, diseño en todos los tamaños del Edge 850, diagnóstico, margen de pila, ajustes, visibilidad, tema e identificación por Bluetooth | ✅ en el simulador |
+| 30 pruebas unitarias: historial, lecturas, batería, animación del Di2, toques, diseño y tamaños de lectura, diagnóstico, margen de pila, ajustes, visibilidad, tema e identificación por Bluetooth | ✅ en el simulador |
 | Una sola instancia: fila de cuatro en una casilla ancha (420 × 118), cuadrícula 2 × 2 en media casilla (209 × 118 a 122), áreas táctiles por celda | ✅ en el simulador, con toques reales |
 | Conexión, desconexión y reconexión; arco e icono grises sin texto cuando el sensor se desconecta | ✅ en el simulador, con sensores guionizados |
 | Registro de diagnóstico: tamaño real de cada casilla, bordes tapados y lo que pinta cada bloque; por sensor, conexión, identificador, fuente de batería y dato | ✅ en el simulador; en el Edge, por leer |
@@ -39,7 +39,7 @@ Los cuatro sensores conectados en el simulador del Edge 850.
 | Batería del Di2 (ANT+ o Bluetooth) y dientes de plato y piñón | ❌ sin probar |
 | Ajustes desde la app Connect IQ | ❌ sin probar (hace falta instalar desde la tienda; el menú del propio Edge no pasa por ella) |
 
-Memoria: unos 62 KB de los 124 KB que el Edge 850 da a un data field (medido en el simulador con la
+Memoria: unos 64 KB de los 124 KB que el Edge 850 da a un data field (medido en el simulador con la
 versión de demostración, que lleva además los sensores guionizados).
 
 ## Qué muestra
@@ -63,9 +63,9 @@ Un arco de 270°, abierto por abajo, igual para los cuatro sensores.
 
 ### La lectura
 
-En una fila, las lecturas quedan juntas, a pocos píxeles de los extremos visibles de los arcos.
-En las casillas bajas, quedan al lado. El rayo ámbar, el coche gris claro y el corazón rojo tienen una
-escala visual común en cada vista, aunque las cifras se reduzcan para caber.
+Las lecturas se centran debajo de sus arcos, en fila o en cuadrícula. Las cifras usan 19 px y solo
+se reducen si una lectura no cabe en el ancho disponible. El rayo ámbar, el coche gris claro y el
+corazón rojo mantienen la misma altura en todas las vistas.
 
 | Sensor | Lectura | Sin dato |
 |---|---|---|
@@ -137,6 +137,9 @@ Cómo se lee por Bluetooth:
 
 ### Di2
 
+La corona azul claro gira 15° con cada actualización de los sensores (una vez por segundo) mientras
+el Di2 está conectado. Si se desconecta, la corona queda fija y atenuada.
+
 [El perfil `AntPlus.Shifting`](https://developer.garmin.com/connect-iq/api-docs/Toybox/AntPlus/Shifting.html)
 no entrega el estado del cambio Shimano, así que
 la marcha sale de la actividad (`frontDerailleurSize` y `rearDerailleurSize`). La batería que el Edge
@@ -188,8 +191,8 @@ más alta, la franja queda arriba con un margen de 12 px.
 | 420 × 148 a 600 (fila alta, dos filas, media pantalla, pantalla completa) | Arriba, con 12 px de margen; el resto de la casilla queda vacío |
 | 420 × 118 a 122 (una fila) | Mismos arcos, con 5 a 7 px de margen superior y la lectura cerca de sus extremos |
 | 420 × 103 o 110 | Arcos algo menores (74 y 81 px) para que quepa la lectura |
-| 420 × 60 | Arco a la izquierda y lectura al lado |
-| 209 × 118 a 122 (media casilla) | Con cuatro sensores, cuadrícula 2 × 2: arco de 46 px y lectura al lado, con el tamaño de la cifra y el icono ajustado al ancho. Con tres o menos, una fila |
+| 420 × 60 | Arcos de 31 px, con las lecturas debajo |
+| 209 × 118 a 122 (media casilla) | Con cuatro sensores, cuadrícula 2 × 2: arcos de 30 a 32 px con las lecturas debajo. Con tres o menos, una fila |
 
 Le basta **una fila** (118 px): si la pones en una casilla de dos filas, la franja ocupa la mitad de
 arriba y la de abajo queda libre.
@@ -244,7 +247,7 @@ y espera unos minutos con el campo en pantalla. Cada línea solo se escribe cuan
 ```
 v1@51234 layout 209x118
 v1@51234 209x118 edges=0
-v1@51234 draw 209x118 2x2 arc=46 | PWR live dot | RAD live fill100 | DI2 dimmed track | HR live track
+v1@51234 draw 209x118 2x2 arc=30 | PWR live approx60 | RAD live fill100 | DI2 dimmed track | HR live track
 PWR on id=12345 | ant tracking#12345, power yes | battery: ant 3 (c1=2 c2=3), ble not tried yet -> state 3
 RAD on id=4321 | ant tracking#4321 | battery: ant 0 (single=0), light 0 (network 0, radar serial 98765), ble 100% from 4321 -> 100%
 DI2 off | ant searching, gear no, teeth no | battery: ant -, ble off in the settings -> none
@@ -254,7 +257,7 @@ HR on id=? | heart rate yes, straps TICKR (bluetooth: its battery is not read, t
 | En el registro | Qué quiere decir |
 |---|---|
 | `layout 209x118`, `edges=` | el tamaño real que da el Edge a la casilla y qué bordes tapa el marco |
-| `draw … 2x2 arc=46 \| PWR live fill85 …` | lo que pinta cada bloque: `live` o `dimmed`; `fill85` (85 % medido), `approx80` (relleno por estado ANT+) o `track` (pista gris) |
+| `draw … 2x2 arc=30 \| PWR live fill85 …` | lo que pinta cada bloque: `live` o `dimmed`; `fill85` (85 % medido), `approx80` (relleno por estado ANT+) o `track` (pista gris) |
 | `theme=light` / `theme=dark` | el tema aplicado según el modo de pantalla que reportó el Edge |
 | `on id=12345`, `on id=?`, `off` | conectado con identificador, conectado sin identificar o desconectado. El identificador puede venir de ANT+ o de un nombre Bluetooth configurado. |
 | `ant tracking#12345` | el canal ANT+ del campo para ese tipo: `dead`, `closed`, `searching` o `tracking`, y el número que sigue |
@@ -294,14 +297,13 @@ el Edge con los sensores reales.
 eso el dibujo es plano a propósito: `onUpdate()` dibuja cada bloque él mismo y `compute()` llama a la
 fuente paso a paso, sin funciones pequeñas de por medio. La prueba `testStackRoom` dibuja la franja más
 cargada (en fila y en 2 × 2) y ejecuta un segundo de la fuente real desde 6 llamadas más abajo en la
-pila; hoy los dos aguantan 7 y se quedan sin pila en 8. Workout Page, que funciona en un Edge 850,
-aguanta 3. Si esa prueba falla, un cambio se ha comido el margen: toca aplanar llamadas, no bajar el
-número. Por eso el registro se arma fuera del dibujo y de la lectura de sensores (en `told()` y en
-`tick()`), a partir de lo que estos dejan apuntado.
+pila. Si esa prueba falla, un cambio se ha comido el margen: toca aplanar llamadas, no bajar el número.
+Por eso el registro se arma fuera del dibujo y de la lectura de sensores (en `told()` y en `tick()`),
+a partir de lo que estos dejan apuntado.
 
 ## Imágenes y letra
 
-- **Imágenes de los sensores**: una biela y plato, la unidad del radar, un cambio trasero y la banda
+- **Imágenes de los sensores**: una biela y plato, la unidad del radar, la corona del Di2 y la banda
   (`art/*.svg`). Se generan para fondo claro y oscuro, con bordes suavizados y fondo transparente.
   Para usar las tuyas,
   deja un PNG cuadrado con fondo transparente en `art/power.png`, `art/radar.png`, `art/di2.png` o
@@ -309,8 +311,8 @@ número. Por eso el registro se arma fuera del dibujo y de la lectura de sensore
   de cada una).
 - **Letra**: Roboto de ancho normal (licencia SIL Open Font en `art/fonts/OFL-Roboto.txt`), seminegrita para las cifras y
   media para los textos pequeños. El Edge 850 no ofrece fuentes escalables a las apps y sus tamaños
-  saltan de 19 a 23 px, así que `tools/fonts.sh` dibuja cada tamaño una vez (cifras de 22, 19 y 16 px,
-  con 14 px para lecturas estrechas, y textos de 13 px).
+  saltan de 19 a 23 px, así que `tools/fonts.sh` dibuja cada tamaño una vez (cifras de 19 px, con
+  16 y 14 px para lecturas estrechas, y textos de 13 px).
 
 ## El código
 

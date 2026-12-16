@@ -454,6 +454,34 @@ function testRadarAndGear(logger as Test.Logger) as Boolean {
 }
 
 (:test)
+function testDi2Animation(logger as Test.Logger) as Boolean {
+    var v = T.fresh();
+    var f = T.fake();
+    T.all(f);
+    T.step(v, 420, 118);
+    var ok = T.eq(logger, "connected Di2 advances even with no battery reading", v.di2Frame(), 1);
+    T.canvas(209, 118);
+    T.deepDraw(v, 6);
+    ok = T.eq(logger, "redrawing at another size does not advance the frame", v.di2Frame(), 1) && ok;
+    T.bb = null;
+    T.step(v, 209, 118);
+    ok = T.eq(logger, "the next sensor update advances the frame", v.di2Frame(), 2) && ok;
+
+    f.gone(Sn.DI2);
+    T.step(v, 209, 118);
+    T.step(v, 209, 118);
+    ok = T.eq(logger, "disconnected Di2 stays at rest", v.di2Frame(), 0) && ok;
+    f.set(Sn.DI2, "", -1, 0, 50, 19);
+    T.step(v, 209, 118);
+    ok = T.eq(logger, "Di2 turns again on reconnection", v.di2Frame(), 1) && ok;
+    Cfg.display[Sn.DI2] = DisplayMode.HIDDEN;
+    T.step(v, 209, 118);
+    ok = T.eq(logger, "hidden Di2 stays at rest", v.di2Frame(), 0) && ok;
+    T.defaultDisplay();
+    return ok;
+}
+
+(:test)
 function testHeartRateZones(logger as Test.Logger) as Boolean {
     var v = T.fresh();
     var m = v.model();
@@ -648,10 +676,9 @@ function testHalfWidthField(logger as Test.Logger) as Boolean {
         var name = "209x" + h + ": ";
         ok = T.eq(logger, name + "rows", l.rows, 2) && ok;
         ok = T.eq(logger, name + "columns", l.cols, 2) && ok;
-        ok = T.eq(logger, name + "the arc beside the reading", l.compact, true) && ok;
-        ok = T.eq(logger, name + "arc", l.d, 46) && ok;
-        ok = T.eq(logger, name + "figures of 19 px", Fnt.FIG[l.fi], 19) && ok;
-        ok = T.eq(logger, name + "picture inside", Pics.SIZES[l.img], 24) && ok;
+        ok = T.eq(logger, name + "space reserved for the standard reading", l.d, h / 2 - 29) && ok;
+        ok = T.eq(logger, name + "picture inside", Pics.SIZES[l.img], 16) && ok;
+        ok = T.eq(logger, name + "reading below the arc", l.yBase - Fnt.FIG[0] > l.cy + l.d / 2 - l.t, true) && ok;
         ok = T.eq(logger, name + "arc inside its cell", l.cy - l.d / 2 >= 1 && l.cy + l.d / 2 <= l.ch - 1, true) && ok;
         // power and radar on top, shifting and strap below
         for (var t = 0; t < Sn.N; t++) {
@@ -699,6 +726,42 @@ function testHalfWidthField(logger as Test.Logger) as Boolean {
         ok = T.eq(logger, "wide: type " + t + " once, in its column", v.blockAt(t).type == t && v.blockAt(t).x0 == t * 105, true) && ok;
     }
     ok = T.eq(logger, "wide: arcs of 84", l.d, 84) && ok;
+    return ok;
+}
+
+//! The nominal 19 px readings, including both Di2 figures and the power-average label, fit in
+//! the narrower column of the 2 x 2 grid. All reading icons use the same box height in both themes.
+(:test)
+function testReadingSizes(logger as Test.Logger) as Boolean {
+    var v = T.fresh();
+    T.all(T.fake());
+    v.model().pSecs = 10;
+    for (var i = 0; i < 7; i++) {
+        v.compute(new Activity.Info());
+    }
+    var bb = Graphics.createBufferedBitmap({:width => 209, :height => 118}).get() as Graphics.BufferedBitmap;
+    var dc = bb.getDc();
+    v.onUpdate(dc);
+    var font = WatchUi.loadResource(Fnt.fig(0)) as Graphics.FontType;
+    var caption = WatchUi.loadResource(Fnt.cap()) as Graphics.FontType;
+    var ok = T.eq(logger, "one nominal digit height", Fnt.FIG[0], 19);
+    ok = T.eq(logger, "icon box and nominal digits have the same height", Pics.ICON_HEIGHT, Fnt.FIG[0]) && ok;
+    for (var i = 0; i < Pics.ICON_COUNT; i++) {
+        var light = WatchUi.loadResource(Pics.icon(i, false)) as Graphics.BitmapType;
+        var dark = WatchUi.loadResource(Pics.icon(i, true)) as Graphics.BitmapType;
+        ok = T.eq(logger, "light icon height " + i, light.getHeight(), Pics.ICON_HEIGHT) && ok;
+        ok = T.eq(logger, "dark icon height " + i, dark.getHeight(), Pics.ICON_HEIGHT) && ok;
+        ok = T.eq(logger, "same width in both themes " + i, dark.getWidth(), light.getWidth()) && ok;
+    }
+    var gear = v.blockAt(Sn.DI2);
+    var gearWidth = dc.getTextWidthInPixels(gear.big, font) + dc.getTextWidthInPixels(gear.big2, font)
+        + dc.getTextWidthInPixels(gear.sep, caption) + 2 * v.GAPX;
+    ok = T.eq(logger, "the whole gear fits at the standard size", gearWidth <= gear.x1 - gear.x0 - 6, true) && ok;
+    var power = v.blockAt(Sn.PWR);
+    var bolt = WatchUi.loadResource(Pics.icon(Pics.POWER_ICON, false)) as Graphics.BitmapType;
+    var powerWidth = bolt.getWidth() + dc.getTextWidthInPixels(power.big, font)
+        + dc.getTextWidthInPixels(power.tag, caption) + 2 * v.GAPX;
+    ok = T.eq(logger, "the standard power reading fits with its label and icon", powerWidth <= power.x1 - power.x0 - 6, true) && ok;
     return ok;
 }
 
@@ -784,7 +847,7 @@ function testDiagnosticLog(logger as Test.Logger) as Boolean {
     v.compute(new Activity.Info());
     v.onUpdate(bb.getDc());
     ok = T.eq(logger, "edges logged", T.seen(lines, "edges="), true) && ok;
-    ok = T.eq(logger, "draw logged", T.seen(lines, "draw 209x118 2x2 arc=46 | PWR live fill85 | RAD live fill70 | DI2 live track | HR live fill62"), true) && ok;
+    ok = T.eq(logger, "draw logged", T.seen(lines, "draw 209x118 2x2 arc=30 | PWR live fill85 | RAD live fill70 | DI2 live track | HR live fill62"), true) && ok;
     var n = lines.size();
     v.compute(new Activity.Info());
     v.onUpdate(bb.getDc());
@@ -845,13 +908,8 @@ function testLayoutOnTheEdge850(logger as Test.Logger) as Boolean {
     var l = v.lay();
     ok = T.eq(logger, "arc", l.d, 84) && ok;
     ok = T.eq(logger, "top margin", l.cy - l.d / 2, 12) && ok;
-    ok = T.eq(logger, "figures of 19 px", Fnt.FIG[l.fi], 19) && ok;
     ok = T.eq(logger, "four pixels below the rounded ends", l.yBase, 12 + 42 + 31 + 4 + 19) && ok;
     ok = T.eq(logger, "picture inside", Pics.SIZES[l.img], 48) && ok;
-    ok = T.eq(logger, "one icon size for every figure size", Pics.ICONS.size(), Fnt.FIG.size()) && ok;
-    for (var i = 0; i < Fnt.FIG.size(); i++) {
-        ok = T.eq(logger, "reading icon height " + i, Pics.ICONS[i], Fnt.FIG[i]) && ok;
-    }
     // the same arcs in one row of the Edge (118 px) and on the whole screen
     T.step(v, 420, 118);
     ok = T.eq(logger, "one row: same arc", v.lay().d, 84) && ok;
@@ -889,11 +947,9 @@ function testLayoutOnTheEdge850(logger as Test.Logger) as Boolean {
             ok = T.eq(logger, name + "arc inside, bottom", l.cy + l.d / 2 <= l.ch - 1, true) && ok;
             ok = T.eq(logger, name + "arc inside its column", l.d <= w / l.cols, true) && ok;
             ok = T.eq(logger, name + "figures inside", l.yBase <= l.ch - 1, true) && ok;
-            if (!l.compact) {
-                var arcBottom = l.cy + l.r / 1.41421356f + l.t / 2.0f - 0.5f;
-                var gap = l.yBase - Fnt.FIG[l.fi] - arcBottom;
-                ok = T.eq(logger, name + "figures close to the ends of the arc", gap >= 4.0f && gap < 5.001f, true) && ok;
-            }
+            var arcBottom = l.cy + l.r / 1.41421356f + l.t / 2.0f - 0.5f;
+            var gap = l.yBase - Fnt.FIG[0] - arcBottom;
+            ok = T.eq(logger, name + "figures close to the ends of the arc", gap >= 4.0f && gap < 5.001f, true) && ok;
             // the cells cover the field without overlapping
             var area = 0;
             for (var j = 0; j < v.blockCount(); j++) {
@@ -1003,7 +1059,7 @@ function testStackRoom(logger as Test.Logger) as Boolean {
     T.deepCompute(v, deep);
     T.deepDraw(v, deep);
     var ok = T.eq(logger, "four blocks", v.blockCount(), 4);
-    // the half-width field: two rows of two, "10 s" under the figure
+    // the half-width field: two rows of two, readings under the arcs
     T.canvas(209, 118);
     T.deepDraw(v, deep);
     ok = T.eq(logger, "two rows", v.lay().rows, 2) && ok;
@@ -1018,7 +1074,7 @@ function testStackRoom(logger as Test.Logger) as Boolean {
     T.canvas(209, 118);
     T.deepDraw(v, deep);
     T.canvas(420, 198);
-    // the low strip, where the reading goes beside the arc, and the message of an empty field
+    // the low strip and the message of an empty field
     T.canvas(420, 60);
     T.deepDraw(v, deep);
     v.model().forget();

@@ -17,13 +17,11 @@ class Lay {
     var cols as Number = 1;             // cells across
     var rows as Number = 1;             // and down
     var ch as Number = 0;               // height of a cell
-    var compact as Boolean = false;     // a low cell: the arc on the left, the reading beside it
     var d as Number = 0;                // outer diameter of the arc
     var t as Number = 0;                // its thickness
     var r as Float = 0.0f;              // radius of its centre line
     var cy as Number = 0;               // its centre
     var img as Number = -1;             // which picture fits inside (index into Pics.SIZES), -1 none
-    var fi as Number = 1;               // size of the figures (index into Fnt.FIG)
     var yBase as Number = 0;            // baseline of the readings: one line for every block
     var oy as Number = 0;               // top of the cell being drawn (set while drawing)
     var mw as Number = 0;               // and the room across for its reading (set while drawing)
@@ -33,10 +31,9 @@ class Lay {
 //! Each one is an arc open at the bottom (the battery) with the sensor's picture inside and,
 //! right under it, its reading: all the readings of a row on one line.
 //!
-//! Made for the Edge 850. A row of four takes 420 x 107 px, so it fits in one full-width row of
-//! the Edge's layouts (118 px); in a higher field it sits at the top, 12 px down. In a half-width
-//! field (209 x 118) four go in two rows of two, each arc with its reading beside it. Everything
-//! is worked out from the size the field gets.
+//! Made for the Edge 850. A row of four fits within one full-width field (420 x 118); in a
+//! higher field it sits at the top, 12 px down. In a half-width field (209 x 118), four go in
+//! two rows of two. Short cells get smaller arcs so the standard figures still fit below them.
 //!
 //! The Connect IQ stack is small and running out of it closes the field, so the drawing is kept
 //! flat on purpose: onUpdate() draws each block itself and the functions it calls draw straight
@@ -48,10 +45,9 @@ class SensorPageView extends WatchUi.DataField {
     const GAP = 4;          // from the visible ends of the arc down to the figures
     const TAP = 16;         // the touch areas reach this far below the figures
     const GAPX = 2;         // between the parts of a reading: icon, figure, what follows
-    const COMPACT_LEFT = 2; // left inset of the arc in cells with the reading beside it
-    const COMPACT_GAP = 2;  // between that arc and the space for the reading
     const COLMIN = 80;      // four blocks narrower than this side by side go in two rows of two...
     const ROWMIN = 44;      // ...if each row gets this much height
+    const DI2_STEP = 15;    // degrees per sensor update
     const NAMES = ["PWR", "RAD", "DI2", "HR"] as Array<String>;
 
     hidden var mModel as Model;
@@ -60,8 +56,11 @@ class SensorPageView extends WatchUi.DataField {
     hidden var mLay as Lay;
     hidden var mFig as Array<Graphics.FontType>;    // the figures, in the sizes of Fnt.FIG
     hidden var mCap as Graphics.FontType;           // the small texts
-    hidden var mIcon as Array<WatchUi.BitmapResource or Graphics.BitmapReference> = [];  // in the sizes of Pics.ICONS
+    hidden var mIcon as Array<WatchUi.BitmapResource or Graphics.BitmapReference> = [];
     hidden var mBmp as Dictionary<Number, WatchUi.BitmapResource or Graphics.BitmapReference> = {};  // sensor pictures in use
+    hidden var mDi2Frame as Number = 0;
+    hidden var mDi2Transform as Graphics.AffineTransform;
+    hidden var mDi2Paint as { :transform as Graphics.AffineTransform, :filterMode as Graphics.FilterMode };
     hidden var mDark as Boolean = false;
     hidden var mBackground as Number = Col.BG;
     hidden var mText as Number = Col.TXT;
@@ -86,6 +85,8 @@ class SensorPageView extends WatchUi.DataField {
             mFig.add(WatchUi.loadResource(Fnt.fig(k)) as Graphics.FontType);
         }
         mCap = WatchUi.loadResource(Fnt.cap()) as Graphics.FontType;
+        mDi2Transform = new Graphics.AffineTransform();
+        mDi2Paint = {:transform => mDi2Transform, :filterMode => Graphics.FILTER_MODE_BILINEAR};
         Str.load();
         loadTheme(false);
         mT0 = System.getTimer();
@@ -105,8 +106,8 @@ class SensorPageView extends WatchUi.DataField {
         mOfflineTrack = dark ? Col.DARK_OFF_TRACK : Col.OFF_TRACK;
         mBmp = {} as Dictionary<Number, WatchUi.BitmapResource or Graphics.BitmapReference>;
         mIcon = [] as Array<WatchUi.BitmapResource or Graphics.BitmapReference>;
-        for (var j = 0; j < Pics.ICON_COUNT * Pics.ICONS.size(); j++) {
-            mIcon.add(WatchUi.loadResource(Pics.icon(j / Pics.ICONS.size(), j % Pics.ICONS.size(), dark)) as WatchUi.BitmapResource or Graphics.BitmapReference);
+        for (var j = 0; j < Pics.ICON_COUNT; j++) {
+            mIcon.add(WatchUi.loadResource(Pics.icon(j, dark)) as WatchUi.BitmapResource or Graphics.BitmapReference);
         }
     }
 
@@ -143,6 +144,9 @@ class SensorPageView extends WatchUi.DataField {
         src.poll(info, now, mModel.live());
         mModel.update(now);
         src.tick(now);
+        // Advance once per sample rather than per paint: redraws can also come from taps and layout.
+        mDi2Frame = mModel.slots[Sn.DI2].conn && Cfg.display[Sn.DI2] != DisplayMode.HIDDEN
+            ? (mDi2Frame + 1) % (360 / DI2_STEP) : 0;
     }
 
     function onUpdate(dc as Graphics.Dc) as Void {
@@ -186,29 +190,31 @@ class SensorPageView extends WatchUi.DataField {
                 dc.setClip(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
                 // Each cell is its block's touch area; a single row in a higher field takes taps
                 // down to a little below its readings only.
-                if (l.rows == 1 && !l.compact && l.yBase + TAP < h) {
+                if (l.rows == 1 && l.yBase + TAP < h) {
                     b.y1 = l.yBase + TAP;
                 }
-                // The arc in the middle of the cell with the reading under it; in a low cell the
-                // arc on the left and the reading beside it.
-                var cx = l.compact ? b.x0 + COMPACT_LEFT + l.d / 2 : (b.x0 + b.x1) / 2;
+                var cx = (b.x0 + b.x1) / 2;
                 if (b.arc != Blk.NO_ARC) {
                     arc(dc, b, cx, l);
                 }
                 if (l.img >= 0) {
-                    // the sensor's picture inside the arc; the dimmed one when it is not connected
-                    dc.drawBitmap(cx - Pics.SIZES[l.img] / 2, b.y0 + l.cy - Pics.SIZES[l.img] / 2, bitmap((b.type * 2 + (b.on ? 0 : 1)) * 8 + l.img));
+                    var bm = bitmap(b.type, !b.on, l.img);
+                    var half = Pics.SIZES[l.img] / 2;
+                    if (b.on && b.type == Sn.DI2 && mDi2Frame != 0) {
+                        // Rotate around the bitmap's centre, which stays at the centre of the arc.
+                        mDi2Transform.setToTranslation(half.toFloat(), half.toFloat());
+                        mDi2Transform.rotate(Math.toRadians(mDi2Frame * DI2_STEP).toFloat());
+                        mDi2Transform.translate(-half.toFloat(), -half.toFloat());
+                        dc.drawBitmap2(cx - half, l.oy + l.cy - half, bm, mDi2Paint);
+                    } else {
+                        dc.drawBitmap(cx - half, l.oy + l.cy - half, bm);
+                    }
                 }
                 b.drewNote = false;
                 if (!b.on) {
                     continue;
                 }
-                // under the arc, or beside it in a low cell
                 l.mw = b.x1 - b.x0 - 6;
-                if (l.compact) {
-                    l.mw = b.x1 - b.x0 - l.d - COMPACT_LEFT - COMPACT_GAP - 1;
-                    cx = b.x1 - 1 - (l.mw + 1) / 2;
-                }
                 if (b.note.length() > 0) {
                     note(dc, b, cx, l);
                 } else if (b.big.length() > 0) {
@@ -306,12 +312,12 @@ class SensorPageView extends WatchUi.DataField {
         return mLay;
     }
 
-    // --- layout ------------------------------------------------------------------------------
-
-    //! The size of figures that goes with an arc: about a fifth of its diameter.
-    hidden function sizeFor(d as Number) as Number {
-        return (d >= 100) ? 0 : ((d >= 66) ? 1 : 2);
+    //! The current rotation frame (for the drawing tests).
+    function di2Frame() as Number {
+        return mDi2Frame;
     }
+
+    // --- layout ------------------------------------------------------------------------------
 
     function layout(l as Lay, n as Number, w as Number, h as Number) as Void {
         l.n = n;
@@ -325,39 +331,19 @@ class SensorPageView extends WatchUi.DataField {
         var bw = w / l.cols;
         h = h / l.rows;             // from here on, the cell
         l.ch = h;
-        l.compact = h < 96;
-        if (l.compact) {
-            var dc = (h - 8 < bw * 45 / 100) ? h - 8 : bw * 45 / 100;
-            l.d = (dc < 20) ? 20 : dc;
-            thick(l);
-            l.cy = h / 2;
-            l.fi = (l.d >= 40) ? 1 : 2;
-            l.yBase = l.cy + Fnt.FIG[l.fi] / 2;
-            return;
+        // The arc takes at most 80 % of its column and leaves room for the standard figures.
+        var d = bw * 80 / 100;
+        if (d > DMAX) {
+            d = DMAX;
         }
-        // The arc takes 80 % of its column, so there is air between the gauges; in a field too
-        // low for it, what is left over the figures.
-        var dn = bw * 80 / 100;
-        if (dn > DMAX) {
-            dn = DMAX;
-        }
-        var room = h - 2 * PAD - GAP;
-        var fi = sizeFor(dn);
-        var d = dn;
-        for (; fi < Fnt.FIG.size(); fi++) {
-            d = dn;
-            if (d > room - Fnt.FIG[fi]) {
-                d = room - Fnt.FIG[fi];
-            }
-            if (fi == Fnt.FIG.size() - 1 || sizeFor(d) <= fi) {
-                break;
-            }
+        var room = h - 2 * PAD - GAP - Fnt.FIG[0];
+        if (d > room) {
+            d = room;
         }
         l.d = (d < 20) ? 20 : d;
-        l.fi = fi;
         thick(l);
         // At the top, with a small margin, when the field is higher than the row; else centred.
-        var top = (h - (l.d + GAP + Fnt.FIG[fi])) / 2;
+        var top = (h - (l.d + GAP + Fnt.FIG[0])) / 2;
         if (top > TOP) {
             top = TOP;
         }
@@ -368,7 +354,7 @@ class SensorPageView extends WatchUi.DataField {
         // The rounded ends are at 45 degrees below the centre. The open part of the circle
         // leaves room to bring the reading up to their visible edge.
         var ends = Math.ceil(l.r * Math.sin(Math.PI / 4.0f) + l.t / 2.0f - 0.5f).toNumber();
-        l.yBase = l.cy + ends + GAP + Fnt.FIG[fi];
+        l.yBase = l.cy + ends + GAP + Fnt.FIG[0];
     }
 
     //! Thickness of the arc and the picture that fits inside, from its diameter.
@@ -379,9 +365,12 @@ class SensorPageView extends WatchUi.DataField {
         // The largest picture that leaves a clear margin inside the arc.
         var room = (l.d - 2 * l.t) * 0.74;
         l.img = -1;
+        var best = 0;
         for (var k = 0; k < Pics.SIZES.size(); k++) {
-            if (Pics.SIZES[k] <= room + 0.5) {
+            var size = Pics.SIZES[k];
+            if (size > best && size <= room + 0.5) {
                 l.img = k;
+                best = size;
             }
         }
     }
@@ -414,11 +403,12 @@ class SensorPageView extends WatchUi.DataField {
         dc.fillCircle(cx + l.r * Math.cos(a), l.oy + l.cy - l.r * Math.sin(a), l.t / 2.0 - 0.5);
     }
 
-    //! A sensor picture, loaded the first time it is needed: key (type * 2 + dimmed) * 8 + size.
-    hidden function bitmap(key as Number) as WatchUi.BitmapResource or Graphics.BitmapReference {
+    //! A sensor picture, loaded the first time it is needed in this size and theme.
+    hidden function bitmap(type as Number, grey as Boolean, size as Number) as WatchUi.BitmapResource or Graphics.BitmapReference {
+        var key = (type * 2 + (grey ? 1 : 0)) * Pics.SIZES.size() + size;
         var bm = mBmp[key];
         if (bm == null) {
-            bm = WatchUi.loadResource(Pics.sensor(key / 16, (key / 8) % 2 == 1, key % 8, mDark)) as WatchUi.BitmapResource or Graphics.BitmapReference;
+            bm = WatchUi.loadResource(Pics.sensor(type, grey, size, mDark)) as WatchUi.BitmapResource or Graphics.BitmapReference;
             mBmp[key] = bm;
         }
         return bm;
@@ -436,50 +426,36 @@ class SensorPageView extends WatchUi.DataField {
     //! The reading of a block, centred as a whole on cx, everything on the row's baseline:
     //! a figure with its small icon and, after it, what it is when that is not plain:
     //!       (bolt) 250 3 s      (car) 2      50 × 17
-    //! Keep the icons at a common scale across the field. Shrink the figures as needed and put
-    //! the power-average label below in a low cell. If a long reading is still too wide, try the
-    //! smallest icon before leaving it out.
+    //! The figures start at the standard size and shrink only when the full reading is too wide.
+    //! The icons stay the same size; if the cell is very narrow, give the figures priority.
     //! (No more locals here than it needs: this is the deepest point of the drawing.)
     hidden function reading(dc as Graphics.Dc, b as Block, cx as Number, l as Lay) as Void {
         if (b.big.length() == 0 || l.mw < 12) {
             return;
         }
-        var i = l.fi;
-        var iconSize = l.compact ? 2 : l.fi; // 16 px icon box in low cells, independent of the figure
+        var i = 0;
         var wb = 0;         // width of the figure (of the first one, in a gear)
         var wt = 0;         // of the figures as a whole
         var wm = (b.tag.length() > 0) ? GAPX + dc.getTextWidthInPixels(b.tag, mCap) : 0;    // of what follows them
-        var wi = 0;         // measured width of the reading icon, including the gap
+        var wi = b.icon >= 0 ? mIcon[b.icon].getWidth() + GAPX : 0;
+        var ws = (b.big2.length() > 0) ? 2 * GAPX + dc.getTextWidthInPixels(b.sep, mCap) : 0;
         for (;;) {
             wb = dc.getTextWidthInPixels(b.big, mFig[i]);
-            wt = wb;
-            if (b.big2.length() > 0) {
-                wt = wb + GAPX + dc.getTextWidthInPixels(b.sep, mCap) + GAPX + dc.getTextWidthInPixels(b.big2, mFig[i]);
-            }
-            wi = b.icon >= 0 ? Pics.ICON_WIDTHS[b.icon * Pics.ICONS.size() + iconSize] + GAPX : 0;
+            wt = ws > 0 ? wb + ws + dc.getTextWidthInPixels(b.big2, mFig[i]) : wb;
             if (wt + wi + wm <= l.mw) {
                 break;
             }
-            if (l.compact && wm > 0 && wt + wi <= l.mw && wm - GAPX <= l.mw) {
+            if (i == Fnt.FIG.size() - 1) {
                 break;
             }
-            if (i < Fnt.FIG.size() - 1) {
-                i++;
-            } else if (wi > 0 && iconSize < i) {
-                iconSize = i;
-            } else {
-                wi = 0;
-                break;
-            }
+            i++;
         }
-        var yb = l.oy + (l.compact ? l.cy + Fnt.FIG[i] / 2 : l.yBase);
+        var yb = l.oy + l.yBase;
         if (wt + wi + wm > l.mw) {
-            if (l.compact && wm > 0 && wt + wi <= l.mw && wm - GAPX <= l.mw) {
-                yb -= (Fnt.CAP + GAPX) / 2;
-                dc.setColor(mSecondary, Graphics.COLOR_TRANSPARENT);
-                dc.drawText(cx, yb + GAPX - Fnt.CAP_TOP, mCap, b.tag, Graphics.TEXT_JUSTIFY_CENTER);
-            }
             wm = 0;
+        }
+        if (wt + wi > l.mw) {
+            wi = 0;
         }
         if (wt > l.mw) {
             // nor that (a gear in a very narrow block): the gear in small, or nothing
@@ -491,13 +467,12 @@ class SensorPageView extends WatchUi.DataField {
         }
         var x = cx - (wi + wt + wm) / 2;
         if (wi > 0) {
-            var iconTop = yb - (l.compact ? Fnt.FIG[i] / 2 + Pics.ICONS[iconSize] / 2 : Pics.ICONS[iconSize]);
-            dc.drawBitmap(x, iconTop, mIcon[b.icon * Pics.ICONS.size() + iconSize]);
+            dc.drawBitmap(x, yb - Pics.ICON_HEIGHT, mIcon[b.icon]);
             x += wi;
         }
         dc.setColor(mText, Graphics.COLOR_TRANSPARENT);
         dc.drawText(x, yb - Fnt.FIG[i] - Fnt.FIG_TOP[i], mFig[i], b.big, Graphics.TEXT_JUSTIFY_LEFT);
-        if (b.big2.length() > 0) {
+        if (ws > 0) {
             dc.drawText(x + wt - dc.getTextWidthInPixels(b.big2, mFig[i]), yb - Fnt.FIG[i] - Fnt.FIG_TOP[i], mFig[i], b.big2, Graphics.TEXT_JUSTIFY_LEFT);
             // the sign between them, small and at mid height
             dc.setColor(mSecondary, Graphics.COLOR_TRANSPARENT);
@@ -512,7 +487,7 @@ class SensorPageView extends WatchUi.DataField {
     //! No block to show: there is no sensor history or the matching sensors are hidden.
     hidden function none(dc as Graphics.Dc, w as Number, h as Number) as Void {
         dc.setColor(mSecondary, Graphics.COLOR_TRANSPARENT);
-        var k = sizeFor(0);   // the 16 px face includes letters as well as digits
+        var k = 1;   // the 16 px face includes letters as well as digits
         var text = Cfg.display.indexOf(DisplayMode.HIDDEN) >= 0 ? Str.noVisible : Str.noSens;
         if (dc.getTextWidthInPixels(text, mFig[k]) <= w - 12) {
             dc.drawText(w / 2, h / 2 - Fnt.FIG[k] / 2 - Fnt.FIG_TOP[k], mFig[k], text, Graphics.TEXT_JUSTIFY_CENTER);

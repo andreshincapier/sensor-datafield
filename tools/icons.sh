@@ -2,16 +2,16 @@
 # Usage: tools/icons.sh
 # Makes the pictures of the field from art/ into resources/drawables:
 #
-#   the sensor inside each arc, in dark grey      art/power, radar, di2, hr
-#       i<type 0-3><a active | g dimmed><size 0-6>.png      sizes 24, 32, 40, 48, 56, 66 and 74 px
+#   the sensor inside each arc                  art/power, radar, di2, hr
+#       i<type 0-3><a active | g dimmed><size index>.png
 #       (the dimmed one is for a sensor without connection)
 #   the small icon beside the reading (bolt, car, heart): art/m-power, m-radar, m-hr
-#       m<type 0 | 1 | 3><size 0-3>.png                   box heights 22, 19, 16 and 14 px
+#       m<type 0 | 1 | 3>.png                            same 19 px box height
 #   dark-mode versions have a d prefix and edges blended over the dark background.
 #
 # Each one is a .png of yours (square, transparent background: a photo of your own sensor, say)
 # or else the .svg that comes with the project. The sizes are those the field asks for
-# (Pics.SIZES and ICONS): every size is drawn on its own, nothing is scaled on the Edge.
+# (Pics.SIZES and ICON_HEIGHT): every size is drawn on its own, nothing is scaled on the Edge.
 # Needs ImageMagick (magick); the .svg ones are drawn by macOS itself (tools/svg2png.swift).
 # It also writes source/Pics.mc, the list of those pictures and sizes that the code uses.
 # Run it again after changing art/.
@@ -20,8 +20,9 @@ cd "$(dirname "$0")/.."
 mkdir -p bin
 [ bin/svg2png -nt tools/svg2png.swift ] || swiftc -O -o bin/svg2png tools/svg2png.swift
 OUT=resources/drawables
-SIZES=(24 32 40 48 56 66 74)
-ICONS=(22 19 16 14)    # same box heights and order as the digits in tools/fonts.sh
+SIZES=(24 32 40 48 56 66 74 16)  # the compact size is last to keep the existing resource IDs
+ICON_HEIGHT=19        # same height as the standard digits in tools/fonts.sh
+ICON_INK=16           # height of the silhouette inside the box
 NAMES=(power radar di2 hr)
 ICON_TYPES=(0 1 3)      # the types whose reading takes an icon
 LIGHT_BG='#F7F7F7'    # Col.BG in source/Blocks.mc
@@ -59,7 +60,6 @@ smooth_edges() {
   magick \( "$1" -background "$2" -alpha remove -alpha off \) \
     \( "$1" -alpha extract -threshold 4% \) -compose CopyOpacity -composite -strip "PNG32:$1"
 }
-widths=()
 for prefix in '' d; do
   bg="$LIGHT_BG"
   if [ "$prefix" = d ]; then bg="$DARK_BG"; fi
@@ -76,21 +76,11 @@ for prefix in '' d; do
     done
   done
   for t in "${ICON_TYPES[@]}"; do
-    for k in "${!ICONS[@]}"; do
-      out="$OUT/${prefix}m${t}${k}.png"
-      height="${ICONS[$k]}"
-      draw "m-${NAMES[$t]}" "$out" "$((height * 4))" "$prefix"
-      # The narrow bolt fills the box. Scale the wider car and heart to a comparable footprint,
-      # then center their silhouettes vertically in the same-height box.
-      painted=$height
-      if [ "$t" != 0 ]; then painted=$(((height * 4 + 2) / 5)); fi
-      magick "$out" -trim +repage -filter Box -resize "x$painted" \
-        -background none -gravity center -extent "x$height" -strip "PNG32:$out"
-      smooth_edges "$out" "$bg"
-      if [ -z "$prefix" ]; then
-        widths+=("$(magick identify -ping -format '%w' "$out")")
-      fi
-    done
+    out="$OUT/${prefix}m${t}.png"
+    draw "m-${NAMES[$t]}" "$out" "$((ICON_HEIGHT * 4))" "$prefix"
+    magick "$out" -trim +repage -filter Box -resize "x$ICON_INK" \
+      -background none -gravity center -extent "x$ICON_HEIGHT" -strip "PNG32:$out"
+    smooth_edges "$out" "$bg"
   done
 done
 {
@@ -105,10 +95,8 @@ done
       done; done
     done
     for t in "${ICON_TYPES[@]}"; do
-      for k in "${!ICONS[@]}"; do
-        id="${prefix}m${t}${k}"
-        echo "    <bitmap id=\"$id\" filename=\"$id.png\" packingFormat=\"png\" automaticPalette=\"false\" />"
-      done
+      id="${prefix}m${t}"
+      echo "    <bitmap id=\"$id\" filename=\"$id.png\" packingFormat=\"png\" automaticPalette=\"false\" />"
     done
   done
   echo '</drawables>'
@@ -126,9 +114,8 @@ ids() {     # <prefix and states...> : resource ids, comma separated
   echo 'module Pics {'
   echo '    //! Sizes (px) of the sensor pictures that go inside the arcs.'
   echo "    const SIZES = [$(IFS=,; echo "${SIZES[*]}" | sed 's/,/, /g')] as Array<Number>;"
-  echo '    //! Box heights of the reading icons in figure-size order, and their widths by icon and size.'
-  echo "    const ICONS = [$(IFS=,; echo "${ICONS[*]}" | sed 's/,/, /g')] as Array<Number>;"
-  echo "    const ICON_WIDTHS = [$(IFS=,; echo "${widths[*]}" | sed 's/,/, /g')] as Array<Number>;"
+  echo '    //! Height of the box used by all reading icons.'
+  echo "    const ICON_HEIGHT = $ICON_HEIGHT;"
   echo "    const ICON_COUNT = ${#ICON_TYPES[@]};"
   echo '    const POWER_ICON = 0;'
   echo '    const RADAR_ICON = 1;'
@@ -149,20 +136,18 @@ ids() {     # <prefix and states...> : resource ids, comma separated
   echo "        return ids[(type * 2 + (grey ? 1 : 0)) * ${#SIZES[@]} + k];"
   echo '    }'
   echo
-  echo '    //! Icon beside a reading, in size ICONS[k] and the current theme.'
-  echo '    function icon(index as Number, k as Number, dark as Boolean) as ResourceId {'
-  echo '        var ids = dark ? ['
+  echo '    //! Icon beside a reading in the current theme.'
+  echo '    function icon(index as Number, dark as Boolean) as ResourceId {'
   for prefix in d ''; do
-    if [ -z "$prefix" ]; then echo '        ] : ['; fi
-    for t in "${ICON_TYPES[@]}"; do
-      list=(); for k in "${!ICONS[@]}"; do list+=("${prefix}m${t}${k}"); done
-      sep=","; [ "$t" = "3" ] && sep=""
-      echo "            $(ids "${list[@]}")$sep"
-    done
+    list=(); for t in "${ICON_TYPES[@]}"; do list+=("${prefix}m${t}"); done
+    if [ "$prefix" = d ]; then
+      echo "        var ids = dark ? [$(ids "${list[@]}")] :"
+    else
+      echo "            [$(ids "${list[@]}")];"
+    fi
   done
-  echo '        ];'
-  echo "        return ids[index * ${#ICONS[@]} + k];"
+  echo '        return ids[index];'
   echo '    }'
   echo '}'
 } > source/Pics.mc
-echo "$((2 * (8 * ${#SIZES[@]} + ${#ICON_TYPES[@]} * ${#ICONS[@]}))) pictures written, and source/Pics.mc"
+echo "$((2 * (8 * ${#SIZES[@]} + ${#ICON_TYPES[@]}))) pictures written, and source/Pics.mc"
