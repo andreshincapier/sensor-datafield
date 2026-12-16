@@ -1,0 +1,42 @@
+<strings>
+    <string id="AppName">Sensor Page</string>
+
+    <!-- The field -->
+    <string id="noSens">No sensors connected</string>
+    <string id="noVisible">No sensors visible</string>
+    <string id="nPower">Power meter</string>
+    <string id="nRad">Radar</string>
+    <string id="nDi2">Di2</string>
+    <string id="nPulse">Heart rate</string>
+
+    <!-- Settings -->
+    <string id="sDisplay">What to show</string>
+    <string id="sBatteries">Batteries</string>
+    <string id="sIdentification">Bluetooth sensor names</string>
+    <string id="mBoth">Reading and battery</string>
+    <string id="mReading">Reading only</string>
+    <string id="mBattery">Battery only</string>
+    <string id="mHidden">Hide</string>
+    <string id="mDefault">Default</string>
+    <string id="mBatteryAndName">Battery and name</string>
+    <string id="vCurrent">Current setting</string>
+    <string id="sBle">Bluetooth battery</string>
+    <string id="vBleSensors">Power, radar, heart rate</string>
+    <string id="dBle">Reads battery levels from the power meter, radar and heart rate strap over Bluetooth.</string>
+    <string id="sDi2">Di2 battery</string>
+    <string id="vDi2">Bluetooth, when stopped</string>
+    <string id="dDi2">Experimental. Reads Di2 battery level over Bluetooth while the bike is stopped.</string>
+    <string id="sForget">Forget offline sensors</string>
+    <string id="sPowerName">Power meter Bluetooth name</string>
+    <string id="sDi2Name">Di2 Bluetooth name</string>
+    <string id="dBleName">Use the full advertised name if the sensor cannot be identified automatically. Leave blank for automatic detection.</string>
+    <string id="vAuto">Automatic</string>
+    <string id="keySpace">Space</string>
+    <string id="keyDelete">Backspace</string>
+    <string id="keyClear">Clear</string>
+    <string id="keyCancel">Cancel</string>
+    <string id="keySave">Save</string>
+    <string id="vNameSaveFailed">Could not save the name</string>
+    <string id="vForgot">Done</string>
+    <string id="vNone">Nothing to forget</string>
+</strings>

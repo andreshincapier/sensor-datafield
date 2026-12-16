@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Rear radar unit (Varia / TRACKR style): sleek vertical housing, top radar/light lens & dome -->
+  <!-- Subtle side mounting tabs -->
+  <rect x="15.5" y="27" width="33" height="10" rx="5" fill="#7D8590"/>
+  <!-- Main aerodynamic capsule housing -->
+  <rect x="18.5" y="4.5" width="27" height="55" rx="13.5" fill="#2B2F36" stroke="#F7F7F7" stroke-width="1.2"/>
+  <!-- Inner front face bezel -->
+  <rect x="21.5" y="7.5" width="21" height="49" rx="10.5" fill="#3E444E"/>
+  <!-- Top circular tail-light / radar lens -->
+  <circle cx="32" cy="19.5" r="8.2" fill="#2B2F36"/>
+  <circle cx="32" cy="19.5" r="6.4" fill="#8C95A2"/>
+  <circle cx="32" cy="19.5" r="3.4" fill="#E6E9EF"/>
+  <!-- Lower radar sensor dome -->
+  <rect x="25.5" y="32.5" width="13" height="14" rx="6.5" fill="#2B2F36"/>
+  <circle cx="32" cy="39.5" r="4.2" fill="#636B78"/>
+  <!-- Status indicator LED -->
+  <circle cx="32" cy="51" r="1.8" fill="#C5CCD6"/>
+</svg>

@@ -1,0 +1,7 @@
+.keys/
+bin/
+*.prg
+*.iq
+*.prg.debug.xml
+.DS_Store
+logs/

@@ -1,0 +1,48 @@
+<settings>
+    <setting propertyKey="@Properties.showPower" title="@Strings.nPower">
+        <settingConfig type="list">
+            <listEntry value="3">@Strings.mBoth</listEntry>
+            <listEntry value="1">@Strings.mReading</listEntry>
+            <listEntry value="2">@Strings.mBattery</listEntry>
+            <listEntry value="0">@Strings.mHidden</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.showRadar" title="@Strings.nRad">
+        <settingConfig type="list">
+            <listEntry value="-1">@Strings.mDefault</listEntry>
+            <listEntry value="3">@Strings.mBoth</listEntry>
+            <listEntry value="1">@Strings.mReading</listEntry>
+            <listEntry value="2">@Strings.mBattery</listEntry>
+            <listEntry value="0">@Strings.mHidden</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.showDi2" title="@Strings.nDi2">
+        <settingConfig type="list">
+            <listEntry value="-1">@Strings.mDefault</listEntry>
+            <listEntry value="3">@Strings.mBoth</listEntry>
+            <listEntry value="1">@Strings.mReading</listEntry>
+            <listEntry value="2">@Strings.mBattery</listEntry>
+            <listEntry value="0">@Strings.mHidden</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.showPulse" title="@Strings.nPulse">
+        <settingConfig type="list">
+            <listEntry value="3">@Strings.mBoth</listEntry>
+            <listEntry value="1">@Strings.mReading</listEntry>
+            <listEntry value="2">@Strings.mBattery</listEntry>
+            <listEntry value="0">@Strings.mHidden</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.ble" title="@Strings.sBle" prompt="@Strings.dBle">
+        <settingConfig type="boolean"/>
+    </setting>
+    <setting propertyKey="@Properties.di2" title="@Strings.sDi2" prompt="@Strings.dDi2">
+        <settingConfig type="boolean"/>
+    </setting>
+    <setting propertyKey="@Properties.powerName" title="@Strings.sPowerName" prompt="@Strings.dBleName">
+        <settingConfig type="alphaNumeric" maxLength="64"/>
+    </setting>
+    <setting propertyKey="@Properties.di2Name" title="@Strings.sDi2Name" prompt="@Strings.dBleName">
+        <settingConfig type="alphaNumeric" maxLength="64"/>
+    </setting>
+</settings>

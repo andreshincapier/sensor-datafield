@@ -1,0 +1,5 @@
+# Demo build for the simulator: scripted sensors, see tools/demo.sh and source-demo/.
+project.manifest = manifest.xml
+base.sourcePath = source;source-demo
+base.excludeAnnotations = nodemo
+base.lang.eng = resources/strings

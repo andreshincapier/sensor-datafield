@@ -1,0 +1,42 @@
+<strings>
+    <string id="AppName">Sensor Page</string>
+
+    <!-- El campo -->
+    <string id="noSens">Sin sensores conectados</string>
+    <string id="noVisible">Sin sensores visibles</string>
+    <string id="nPower">Potenciómetro</string>
+    <string id="nRad">Radar</string>
+    <string id="nDi2">Di2</string>
+    <string id="nPulse">Pulso</string>
+
+    <!-- Ajustes -->
+    <string id="sDisplay">Qué mostrar</string>
+    <string id="sBatteries">Baterías</string>
+    <string id="sIdentification">Identificación Bluetooth</string>
+    <string id="mBoth">Lectura y batería</string>
+    <string id="mReading">Solo lectura</string>
+    <string id="mBattery">Solo batería</string>
+    <string id="mHidden">Ocultar</string>
+    <string id="mDefault">Predeterminado</string>
+    <string id="mBatteryAndName">Batería y nombre</string>
+    <string id="vCurrent">Opción actual</string>
+    <string id="sBle">Batería por Bluetooth</string>
+    <string id="vBleSensors">Potencia, radar y pulso</string>
+    <string id="dBle">Lee el nivel de batería del potenciómetro, del radar y de la banda de pulso por Bluetooth</string>
+    <string id="sDi2">Batería del Di2</string>
+    <string id="vDi2">Bluetooth, en parado</string>
+    <string id="dDi2">Experimental. Lee el nivel de batería del Di2 por Bluetooth, solo con la bici parada</string>
+    <string id="sForget">Olvidar sensores desconectados</string>
+    <string id="sPowerName">Nombre Bluetooth del potenciómetro</string>
+    <string id="sDi2Name">Nombre Bluetooth del Di2</string>
+    <string id="dBleName">Usa el nombre Bluetooth completo si el campo no identifica el sensor automáticamente. Déjalo vacío para detección automática.</string>
+    <string id="vAuto">Automático</string>
+    <string id="keySpace">Espacio</string>
+    <string id="keyDelete">Borrar</string>
+    <string id="keyClear">Vaciar</string>
+    <string id="keyCancel">Cancelar</string>
+    <string id="keySave">Guardar</string>
+    <string id="vNameSaveFailed">No se pudo guardar el nombre</string>
+    <string id="vForgot">Hecho</string>
+    <string id="vNone">No hay ninguno</string>
+</strings>

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Shimano Hollowtech II crankset & power meter: sculpted 4-arm chainring + crank arm & pod -->
+  <!-- Outer chainring teeth ring -->
+  <circle cx="27" cy="27" r="21" fill="#4A515A"/>
+  <circle cx="27" cy="27" r="19" fill="#2B2F36"/>
+  <!-- Inner chainring cutout -->
+  <circle cx="27" cy="27" r="14.2" fill="#F7F7F7"/>
+  <!-- 4 asymmetric Shimano spider arms -->
+  <path d="M27 11 L22 11 L23.5 27 L29 27 Z" fill="#2B2F36"/>
+  <path d="M43 27 L43 22 L27 23.5 L27 29 Z" fill="#2B2F36"/>
+  <path d="M27 43 L32 43 L30.5 27 L25 27 Z" fill="#2B2F36"/>
+  <path d="M11 27 L11 32 L27 30.5 L27 25 Z" fill="#2B2F36"/>
+  <g transform="rotate(-32 27 27)">
+    <rect x="22.5" y="7.5" width="9" height="39" rx="3" fill="#2B2F36"/>
+    <rect x="7.5" y="22.5" width="39" height="9" rx="3" fill="#2B2F36"/>
+    <rect x="24" y="9.5" width="6" height="35" rx="2" fill="#4A515A"/>
+    <rect x="9.5" y="24" width="35" height="6" rx="2" fill="#4A515A"/>
+  </g>
+  <!-- Central hub boss -->
+  <circle cx="27" cy="27" r="9.5" fill="#2B2F36"/>
+  <!-- Crank arm extending down-right with white separator outline -->
+  <path d="M21.5 21.5 C24.5 18.5 29.5 18.5 32.5 21.5 L56.5 47.5 C58.8 50 58.6 53.8 56.2 56.2 C53.8 58.6 50 58.8 47.5 56.5 L21.5 32.5 C18.5 29.5 18.5 24.5 21.5 21.5 Z" fill="#2B2F36" stroke="#F7F7F7" stroke-width="1.8"/>
+  <!-- Sculpted silver/grey highlight along crank arm -->
+  <path d="M25.5 23.5 L51.5 49.5 C52.8 50.8 52.8 52.6 51.6 53.6 C50.6 54.6 48.8 54.6 47.5 53.3 L23.5 27.5 Z" fill="#5C6470"/>
+  <!-- Shimano power meter pod on the crank spider/arm -->
+  <rect x="30" y="30" width="13" height="6.8" rx="2.8" transform="rotate(45 36.5 33.4)" fill="#A3ACB8" stroke="#2B2F36" stroke-width="1.2"/>
+  <!-- Hollowtech spindle bore & pedal eye -->
+  <circle cx="27" cy="27" r="4.8" fill="#8B949E"/>
+  <circle cx="27" cy="27" r="2.6" fill="#F7F7F7"/>
+  <circle cx="52" cy="52" r="2.4" fill="#F7F7F7"/>
+</svg>

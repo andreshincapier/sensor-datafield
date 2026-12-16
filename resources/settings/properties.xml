@@ -1,0 +1,11 @@
+<properties>
+    <property id="ble" type="boolean">true</property>
+    <property id="di2" type="boolean">true</property>
+    <property id="extra" type="boolean">true</property>
+    <property id="powerName" type="string"></property>
+    <property id="di2Name" type="string"></property>
+    <property id="showPower" type="number">3</property>
+    <property id="showRadar" type="number">-1</property>
+    <property id="showDi2" type="number">-1</property>
+    <property id="showPulse" type="number">3</property>
+</properties>

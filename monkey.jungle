@@ -1,0 +1,6 @@
+# Normal build (also used for unit tests with -t). Demo code is left out.
+project.manifest = manifest.xml
+base.sourcePath = source;source-demo;tests
+base.excludeAnnotations = demo
+# Export English settings explicitly, using the same strings as the default locale.
+base.lang.eng = resources/strings

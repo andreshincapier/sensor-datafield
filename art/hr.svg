@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Chest heart-rate strap (Wahoo TICKR / HRM style, matching the reference image) -->
+  <!-- Left and right elastic chest strap wings -->
+  <rect x="2" y="21.5" width="60" height="21" rx="4.5" fill="#2B2F36"/>
+  <!-- Strap texture / inner band accents -->
+  <rect x="4.5" y="24" width="12" height="16" rx="2.5" fill="#4A515A"/>
+  <rect x="47.5" y="24" width="12" height="16" rx="2.5" fill="#4A515A"/>
+  <!-- Central snap-on transmitter pod (pill-shaped, high contrast like the reference) -->
+  <rect x="14.5" y="19" width="35" height="26" rx="13" fill="#2B2F36" stroke="#F7F7F7" stroke-width="1.5"/>
+  <rect x="17.5" y="22" width="29" height="20" rx="10" fill="#E4E7EC"/>
+  <!-- Heart emblem in the centre of the pod -->
+  <path d="M32 38.2 C26.6 34.1 24 31.5 24 28.4 C24 25.9 25.9 24.2 28.2 24.2 C29.8 24.2 31.1 25 32 26.4 C32.9 25 34.2 24.2 35.8 24.2 C38.1 24.2 40 25.9 40 28.4 C40 31.5 37.4 34.1 32 38.2 Z" fill="#2B2F36"/>
+</svg>
