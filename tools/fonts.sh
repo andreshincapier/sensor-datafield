@@ -20,7 +20,7 @@ FIG=(19 16 14)          # the standard size matches the reading icons in tools/i
 FIG_W=600
 CAP=13                  # capital height of the small texts
 CAP_W=500
-DIGITS='0123456789Z-—'  # only f16 also needs text for empty-field messages
+DIGITS='0123456789Z×-—' # only f16 also needs text for empty-field messages
 rm -f "$OUT"/*.fnt "$OUT"/*.png
 tops=()
 for k in "${!FIG[@]}"; do

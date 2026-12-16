@@ -5,8 +5,8 @@
 #   the sensor inside each arc                  art/power, radar, di2, hr
 #       i<type 0-3><a active | g dimmed><size index>.png
 #       (the dimmed one is for a sensor without connection)
-#   the small icon beside the reading (bolt, car, heart): art/m-power, m-radar, m-hr
-#       m<type 0 | 1 | 3>.png                            same 19 px box height
+#   the small icon beside the reading: art/m-power, m-radar, m-di2, m-hr
+#       m<type 0-3>.png                                  same 19 px box height
 #   dark-mode versions have a d prefix and edges blended over the dark background.
 #
 # Each one is a .png of yours (square, transparent background: a photo of your own sensor, say)
@@ -24,7 +24,7 @@ SIZES=(24 32 40 48 56 66 74 16)  # the compact size is last to keep the existing
 ICON_HEIGHT=19        # same height as the standard digits in tools/fonts.sh
 ICON_INK=16           # height of the silhouette inside the box
 NAMES=(power radar di2 hr)
-ICON_TYPES=(0 1 3)      # the types whose reading takes an icon
+ICON_TYPES=(0 1 2 3)    # the types whose reading takes an icon
 LIGHT_BG='#F7F7F7'    # Col.BG in source/Blocks.mc
 DARK_BG='#101819'     # Col.DARK_BG in source/Blocks.mc
 scratch=$(mktemp -d -t sensorpage-icons)
@@ -119,7 +119,8 @@ ids() {     # <prefix and states...> : resource ids, comma separated
   echo "    const ICON_COUNT = ${#ICON_TYPES[@]};"
   echo '    const POWER_ICON = 0;'
   echo '    const RADAR_ICON = 1;'
-  echo '    const HR_ICON = 2;'
+  echo '    const DI2_ICON = 2;'
+  echo '    const HR_ICON = 3;'
   echo
   echo '    //! Picture in size SIZES[k], with the current theme and connection state.'
   echo '    function sensor(type as Number, grey as Boolean, k as Number, dark as Boolean) as ResourceId {'

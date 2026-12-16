@@ -34,7 +34,7 @@ module Col {
     const LOW = 0xF5A623;           // low
     const CRIT = 0xE53935;          // critical
     const TXT = 0x313131;           // figures
-    const SUB = 0x5A5A5A;           // what goes with a figure ("3 s", "×") and the names
+    const SUB = 0x5A5A5A;           // the power-average label and the sensor names
     const OFF_TRACK = 0xE6E6E6;     // a block without connection is dimmed as a whole
     const DARK_BG = 0x101819;       // the native Edge 850 field's colour in dark mode
     const DARK_TRACK = 0x59656B;
@@ -156,6 +156,7 @@ module Blk {
                 b.big = a.toString();
                 b.sep = "×";
                 b.big2 = c.toString();
+                b.icon = Pics.DI2_ICON;
             } else {
                 b.note = Str.di2;
             }

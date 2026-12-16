@@ -67,6 +67,7 @@
     <bitmap id="i3g7" filename="i3g7.png" packingFormat="png" automaticPalette="false" />
     <bitmap id="m0" filename="m0.png" packingFormat="png" automaticPalette="false" />
     <bitmap id="m1" filename="m1.png" packingFormat="png" automaticPalette="false" />
+    <bitmap id="m2" filename="m2.png" packingFormat="png" automaticPalette="false" />
     <bitmap id="m3" filename="m3.png" packingFormat="png" automaticPalette="false" />
     <bitmap id="di0a0" filename="di0a0.png" packingFormat="png" automaticPalette="false" />
     <bitmap id="di0a1" filename="di0a1.png" packingFormat="png" automaticPalette="false" />
@@ -134,5 +135,6 @@
     <bitmap id="di3g7" filename="di3g7.png" packingFormat="png" automaticPalette="false" />
     <bitmap id="dm0" filename="dm0.png" packingFormat="png" automaticPalette="false" />
     <bitmap id="dm1" filename="dm1.png" packingFormat="png" automaticPalette="false" />
+    <bitmap id="dm2" filename="dm2.png" packingFormat="png" automaticPalette="false" />
     <bitmap id="dm3" filename="dm3.png" packingFormat="png" automaticPalette="false" />
 </drawables>

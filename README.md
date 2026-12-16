@@ -23,7 +23,7 @@ Los cuatro sensores conectados en el simulador del Edge 850.
 | | |
 |---|---|
 | Compila sin avisos con comprobación de tipos estricta (`-l 3`) para `edge850` | ✅ |
-| 30 pruebas unitarias: historial, lecturas, batería, animación del Di2, toques, diseño y tamaños de lectura, diagnóstico, margen de pila, ajustes, visibilidad, tema e identificación por Bluetooth | ✅ en el simulador |
+| 29 pruebas unitarias: historial, lecturas, batería, toques, diseño y tamaños de lectura, diagnóstico, margen de pila, ajustes, visibilidad, tema e identificación por Bluetooth | ✅ en el simulador |
 | Una sola instancia: fila de cuatro en una casilla ancha (420 × 118), cuadrícula 2 × 2 en media casilla (209 × 118 a 122), áreas táctiles por celda | ✅ en el simulador, con toques reales |
 | Conexión, desconexión y reconexión; arco e icono grises sin texto cuando el sensor se desconecta | ✅ en el simulador, con sensores guionizados |
 | Registro de diagnóstico: tamaño real de cada casilla, bordes tapados y lo que pinta cada bloque; por sensor, conexión, identificador, fuente de batería y dato | ✅ en el simulador; en el Edge, por leer |
@@ -63,15 +63,15 @@ Un arco de 270°, abierto por abajo, igual para los cuatro sensores.
 
 ### La lectura
 
-Las lecturas se centran debajo de sus arcos, en fila o en cuadrícula. Las cifras usan 19 px y solo
-se reducen si una lectura no cabe en el ancho disponible. El rayo ámbar, el coche gris claro y el
-corazón rojo mantienen la misma altura en todas las vistas.
+Las lecturas se centran debajo de sus arcos, en fila o en cuadrícula. Las cifras y el signo `×`
+usan Roboto seminegrita de 19 px y solo se reducen si la lectura no cabe. El rayo, el coche, el
+plato y el corazón se dibujan a la misma altura junto al texto.
 
 | Sensor | Lectura | Sin dato |
 |---|---|---|
 | Potenciómetro | ⚡ vatios (`Activity.Info.currentPower`). `0` es una lectura | `—` |
-| Radar | Coche gris claro con los faros blancos y número de vehículos detrás, incluido `0` (`AntPlus.BikeRadar.getRadarInfo()`) | `Radar` |
-| Di2 | plato × piñón: `50 × 17`, cuando el Edge conoce los dientes de los dos | `Di2` |
+| Radar | Coche negro con faros claros (colores invertidos en modo oscuro) y número de vehículos detrás, incluido `0` (`AntPlus.BikeRadar.getRadarInfo()`) | `Radar` |
+| Di2 | Plato gris junto a `50×17` cuando el Edge conoce los dientes del plato y el piñón | `Di2` |
 | Pulso | ♥ pulsaciones (`Activity.Info.currentHeartRate`) | `—` |
 | Cualquiera, sin conexión | Espacio en blanco | |
 
@@ -137,8 +137,8 @@ Cómo se lee por Bluetooth:
 
 ### Di2
 
-La corona azul claro gira 15° con cada actualización de los sensores (una vez por segundo) mientras
-el Di2 está conectado. Si se desconecta, la corona queda fija y atenuada.
+El desviador se muestra dentro del arco y el plato gris fijo junto a la marcha. Si el Di2 se
+desconecta, el desviador se atenúa y la lectura queda en blanco.
 
 [El perfil `AntPlus.Shifting`](https://developer.garmin.com/connect-iq/api-docs/Toybox/AntPlus/Shifting.html)
 no entrega el estado del cambio Shimano, así que
@@ -303,12 +303,12 @@ a partir de lo que estos dejan apuntado.
 
 ## Imágenes y letra
 
-- **Imágenes de los sensores**: una biela y plato, la unidad del radar, la corona del Di2 y la banda
+- **Imágenes de los sensores**: una biela y plato, la unidad del radar, el desviador Di2 y la banda
   (`art/*.svg`). Se generan para fondo claro y oscuro, con bordes suavizados y fondo transparente.
   Para usar las tuyas,
   deja un PNG cuadrado con fondo transparente en `art/power.png`, `art/radar.png`, `art/di2.png` o
   `art/hr.png` y ejecuta `tools/icons.sh`: genera todos los tamaños que usa el campo (y la versión gris
-  de cada una).
+  de cada una). Los iconos de lectura salen de `art/m-*.svg`: 16 px de altura visible en cajas de 19 px.
 - **Letra**: Roboto de ancho normal (licencia SIL Open Font en `art/fonts/OFL-Roboto.txt`), seminegrita para las cifras y
   media para los textos pequeños. El Edge 850 no ofrece fuentes escalables a las apps y sus tamaños
   saltan de 19 a 23 px, así que `tools/fonts.sh` dibuja cada tamaño una vez (cifras de 19 px, con

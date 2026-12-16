@@ -47,7 +47,6 @@ class SensorPageView extends WatchUi.DataField {
     const GAPX = 2;         // between the parts of a reading: icon, figure, what follows
     const COLMIN = 80;      // four blocks narrower than this side by side go in two rows of two...
     const ROWMIN = 44;      // ...if each row gets this much height
-    const DI2_STEP = 15;    // degrees per sensor update
     const NAMES = ["PWR", "RAD", "DI2", "HR"] as Array<String>;
 
     hidden var mModel as Model;
@@ -58,9 +57,6 @@ class SensorPageView extends WatchUi.DataField {
     hidden var mCap as Graphics.FontType;           // the small texts
     hidden var mIcon as Array<WatchUi.BitmapResource or Graphics.BitmapReference> = [];
     hidden var mBmp as Dictionary<Number, WatchUi.BitmapResource or Graphics.BitmapReference> = {};  // sensor pictures in use
-    hidden var mDi2Frame as Number = 0;
-    hidden var mDi2Transform as Graphics.AffineTransform;
-    hidden var mDi2Paint as { :transform as Graphics.AffineTransform, :filterMode as Graphics.FilterMode };
     hidden var mDark as Boolean = false;
     hidden var mBackground as Number = Col.BG;
     hidden var mText as Number = Col.TXT;
@@ -85,8 +81,6 @@ class SensorPageView extends WatchUi.DataField {
             mFig.add(WatchUi.loadResource(Fnt.fig(k)) as Graphics.FontType);
         }
         mCap = WatchUi.loadResource(Fnt.cap()) as Graphics.FontType;
-        mDi2Transform = new Graphics.AffineTransform();
-        mDi2Paint = {:transform => mDi2Transform, :filterMode => Graphics.FILTER_MODE_BILINEAR};
         Str.load();
         loadTheme(false);
         mT0 = System.getTimer();
@@ -144,9 +138,6 @@ class SensorPageView extends WatchUi.DataField {
         src.poll(info, now, mModel.live());
         mModel.update(now);
         src.tick(now);
-        // Advance once per sample rather than per paint: redraws can also come from taps and layout.
-        mDi2Frame = mModel.slots[Sn.DI2].conn && Cfg.display[Sn.DI2] != DisplayMode.HIDDEN
-            ? (mDi2Frame + 1) % (360 / DI2_STEP) : 0;
     }
 
     function onUpdate(dc as Graphics.Dc) as Void {
@@ -198,17 +189,8 @@ class SensorPageView extends WatchUi.DataField {
                     arc(dc, b, cx, l);
                 }
                 if (l.img >= 0) {
-                    var bm = bitmap(b.type, !b.on, l.img);
                     var half = Pics.SIZES[l.img] / 2;
-                    if (b.on && b.type == Sn.DI2 && mDi2Frame != 0) {
-                        // Rotate around the bitmap's centre, which stays at the centre of the arc.
-                        mDi2Transform.setToTranslation(half.toFloat(), half.toFloat());
-                        mDi2Transform.rotate(Math.toRadians(mDi2Frame * DI2_STEP).toFloat());
-                        mDi2Transform.translate(-half.toFloat(), -half.toFloat());
-                        dc.drawBitmap2(cx - half, l.oy + l.cy - half, bm, mDi2Paint);
-                    } else {
-                        dc.drawBitmap(cx - half, l.oy + l.cy - half, bm);
-                    }
+                    dc.drawBitmap(cx - half, l.oy + l.cy - half, bitmap(b.type, !b.on, l.img));
                 }
                 b.drewNote = false;
                 if (!b.on) {
@@ -310,11 +292,6 @@ class SensorPageView extends WatchUi.DataField {
 
     function lay() as Lay {
         return mLay;
-    }
-
-    //! The current rotation frame (for the drawing tests).
-    function di2Frame() as Number {
-        return mDi2Frame;
     }
 
     // --- layout ------------------------------------------------------------------------------
@@ -425,7 +402,7 @@ class SensorPageView extends WatchUi.DataField {
 
     //! The reading of a block, centred as a whole on cx, everything on the row's baseline:
     //! a figure with its small icon and, after it, what it is when that is not plain:
-    //!       (bolt) 250 3 s      (car) 2      50 × 17
+    //!       (bolt) 250 3 s      (car) 2      (chainring) 50×17      (heart) 148
     //! The figures start at the standard size and shrink only when the full reading is too wide.
     //! The icons stay the same size; if the cell is very narrow, give the figures priority.
     //! (No more locals here than it needs: this is the deepest point of the drawing.)
@@ -433,51 +410,55 @@ class SensorPageView extends WatchUi.DataField {
         if (b.big.length() == 0 || l.mw < 12) {
             return;
         }
+        var text = b.big2.length() > 0 ? b.big + b.sep + b.big2 : b.big;
         var i = 0;
-        var wb = 0;         // width of the figure (of the first one, in a gear)
-        var wt = 0;         // of the figures as a whole
+        var wt = 0;         // width of the reading's main text
         var wm = (b.tag.length() > 0) ? GAPX + dc.getTextWidthInPixels(b.tag, mCap) : 0;    // of what follows them
         var wi = b.icon >= 0 ? mIcon[b.icon].getWidth() + GAPX : 0;
-        var ws = (b.big2.length() > 0) ? 2 * GAPX + dc.getTextWidthInPixels(b.sep, mCap) : 0;
         for (;;) {
-            wb = dc.getTextWidthInPixels(b.big, mFig[i]);
-            wt = ws > 0 ? wb + ws + dc.getTextWidthInPixels(b.big2, mFig[i]) : wb;
-            if (wt + wi + wm <= l.mw) {
-                break;
-            }
-            if (i == Fnt.FIG.size() - 1) {
+            wt = dc.getTextWidthInPixels(text, mFig[i]);
+            if (wt + wi + wm <= l.mw || i == Fnt.FIG.size() - 1) {
                 break;
             }
             i++;
         }
-        var yb = l.oy + l.yBase;
-        if (wt + wi + wm > l.mw) {
+        var font = mFig[i];
+        var textTop = Fnt.FIG[i] + Fnt.FIG_TOP[i];
+        var room = l.mw;
+        if (b.icon == Pics.DI2_ICON && wt + wi > room) {
+            // Keep the chainring with the gear in a narrow column if the compact text fits
+            // with one pixel of padding on each side.
+            var compact = dc.getTextWidthInPixels(text, mCap);
+            var inner = b.x1 - b.x0 - GAPX;
+            if (compact + wi <= inner) {
+                wt = compact;
+                font = mCap;
+                textTop = Fnt.CAP + Fnt.CAP_TOP;
+                room = inner;
+            }
+        }
+        if (wt + wi + wm > room) {
             wm = 0;
         }
-        if (wt + wi > l.mw) {
+        if (wt + wi > room) {
             wi = 0;
         }
-        if (wt > l.mw) {
-            // nor that (a gear in a very narrow block): the gear in small, or nothing
-            if (dc.getTextWidthInPixels(b.big + b.sep + b.big2, mCap) <= l.mw) {
-                dc.setColor(mText, Graphics.COLOR_TRANSPARENT);
-                dc.drawText(cx, yb - Fnt.CAP - Fnt.CAP_TOP, mCap, b.big + b.sep + b.big2, Graphics.TEXT_JUSTIFY_CENTER);
+        if (wt > room) {
+            wt = dc.getTextWidthInPixels(text, mCap);
+            if (wt > room) {
+                return;
             }
-            return;
+            font = mCap;
+            textTop = Fnt.CAP + Fnt.CAP_TOP;
         }
+        var yb = l.oy + l.yBase;
         var x = cx - (wi + wt + wm) / 2;
         if (wi > 0) {
             dc.drawBitmap(x, yb - Pics.ICON_HEIGHT, mIcon[b.icon]);
             x += wi;
         }
         dc.setColor(mText, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x, yb - Fnt.FIG[i] - Fnt.FIG_TOP[i], mFig[i], b.big, Graphics.TEXT_JUSTIFY_LEFT);
-        if (ws > 0) {
-            dc.drawText(x + wt - dc.getTextWidthInPixels(b.big2, mFig[i]), yb - Fnt.FIG[i] - Fnt.FIG_TOP[i], mFig[i], b.big2, Graphics.TEXT_JUSTIFY_LEFT);
-            // the sign between them, small and at mid height
-            dc.setColor(mSecondary, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(x + wb + GAPX, yb - (Fnt.FIG[i] - Fnt.CAP) / 2 - Fnt.CAP - Fnt.CAP_TOP, mCap, b.sep, Graphics.TEXT_JUSTIFY_LEFT);
-        }
+        dc.drawText(x, yb - textTop, font, text, Graphics.TEXT_JUSTIFY_LEFT);
         if (wm > 0) {
             dc.setColor(mSecondary, Graphics.COLOR_TRANSPARENT);
             dc.drawText(x + wt + GAPX, yb - Fnt.CAP - Fnt.CAP_TOP, mCap, b.tag, Graphics.TEXT_JUSTIFY_LEFT);

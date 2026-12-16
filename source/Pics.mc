@@ -6,10 +6,11 @@ module Pics {
     const SIZES = [24, 32, 40, 48, 56, 66, 74, 16] as Array<Number>;
     //! Height of the box used by all reading icons.
     const ICON_HEIGHT = 19;
-    const ICON_COUNT = 3;
+    const ICON_COUNT = 4;
     const POWER_ICON = 0;
     const RADAR_ICON = 1;
-    const HR_ICON = 2;
+    const DI2_ICON = 2;
+    const HR_ICON = 3;
 
     //! Picture in size SIZES[k], with the current theme and connection state.
     function sensor(type as Number, grey as Boolean, k as Number, dark as Boolean) as ResourceId {
@@ -37,8 +38,8 @@ module Pics {
 
     //! Icon beside a reading in the current theme.
     function icon(index as Number, dark as Boolean) as ResourceId {
-        var ids = dark ? [Rez.Drawables.dm0, Rez.Drawables.dm1, Rez.Drawables.dm3] :
-            [Rez.Drawables.m0, Rez.Drawables.m1, Rez.Drawables.m3];
+        var ids = dark ? [Rez.Drawables.dm0, Rez.Drawables.dm1, Rez.Drawables.dm2, Rez.Drawables.dm3] :
+            [Rez.Drawables.m0, Rez.Drawables.m1, Rez.Drawables.m2, Rez.Drawables.m3];
         return ids[index];
     }
 }

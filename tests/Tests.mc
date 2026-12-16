@@ -423,6 +423,7 @@ function testRadarAndGear(logger as Test.Logger) as Boolean {
     ok = T.eq(logger, "chainring", g.big, "50") && ok;
     ok = T.eq(logger, "times", g.sep, "×") && ok;
     ok = T.eq(logger, "sprocket", g.big2, "17") && ok;
+    ok = T.eq(logger, "chainring icon beside the gear", g.icon, Pics.DI2_ICON) && ok;
     // no vehicle is a reading; no reading is the name
     f.set(Sn.RAD, "4321", 70, 0, 0, null);
     f.set(Sn.DI2, "", -1, 0, null, null);
@@ -434,6 +435,7 @@ function testRadarAndGear(logger as Test.Logger) as Boolean {
     ok = T.eq(logger, "radar still on", r.on, true) && ok;
     ok = T.eq(logger, "no gear: name", g.note, Str.di2) && ok;
     ok = T.eq(logger, "no gear: no figure", g.big, "") && ok;
+    ok = T.eq(logger, "no gear: no reading icon", g.icon, -1) && ok;
     ok = T.eq(logger, "shifting still on", g.on, true) && ok;
     f.set(Sn.RAD, "4321", 70, 0, null, null);
     T.step(v, 420, 198);
@@ -450,34 +452,6 @@ function testRadarAndGear(logger as Test.Logger) as Boolean {
     ok = T.eq(logger, "option off: radar", r.note, Str.radar) && ok;
     ok = T.eq(logger, "option off: shifting", g.note, Str.di2) && ok;
     Cfg.extra = true;
-    return ok;
-}
-
-(:test)
-function testDi2Animation(logger as Test.Logger) as Boolean {
-    var v = T.fresh();
-    var f = T.fake();
-    T.all(f);
-    T.step(v, 420, 118);
-    var ok = T.eq(logger, "connected Di2 advances even with no battery reading", v.di2Frame(), 1);
-    T.canvas(209, 118);
-    T.deepDraw(v, 6);
-    ok = T.eq(logger, "redrawing at another size does not advance the frame", v.di2Frame(), 1) && ok;
-    T.bb = null;
-    T.step(v, 209, 118);
-    ok = T.eq(logger, "the next sensor update advances the frame", v.di2Frame(), 2) && ok;
-
-    f.gone(Sn.DI2);
-    T.step(v, 209, 118);
-    T.step(v, 209, 118);
-    ok = T.eq(logger, "disconnected Di2 stays at rest", v.di2Frame(), 0) && ok;
-    f.set(Sn.DI2, "", -1, 0, 50, 19);
-    T.step(v, 209, 118);
-    ok = T.eq(logger, "Di2 turns again on reconnection", v.di2Frame(), 1) && ok;
-    Cfg.display[Sn.DI2] = DisplayMode.HIDDEN;
-    T.step(v, 209, 118);
-    ok = T.eq(logger, "hidden Di2 stays at rest", v.di2Frame(), 0) && ok;
-    T.defaultDisplay();
     return ok;
 }
 
@@ -729,8 +703,8 @@ function testHalfWidthField(logger as Test.Logger) as Boolean {
     return ok;
 }
 
-//! The nominal 19 px readings, including both Di2 figures and the power-average label, fit in
-//! the narrower column of the 2 x 2 grid. All reading icons use the same box height in both themes.
+//! The 19 px readings, including the complete gear with its chainring and the power-average
+//! label, fit in the narrower column of the 2 x 2 grid. All four icon boxes have the same height.
 (:test)
 function testReadingSizes(logger as Test.Logger) as Boolean {
     var v = T.fresh();
@@ -745,6 +719,7 @@ function testReadingSizes(logger as Test.Logger) as Boolean {
     var font = WatchUi.loadResource(Fnt.fig(0)) as Graphics.FontType;
     var caption = WatchUi.loadResource(Fnt.cap()) as Graphics.FontType;
     var ok = T.eq(logger, "one nominal digit height", Fnt.FIG[0], 19);
+    ok = T.eq(logger, "one reading icon for each sensor", Pics.ICON_COUNT, Sn.N) && ok;
     ok = T.eq(logger, "icon box and nominal digits have the same height", Pics.ICON_HEIGHT, Fnt.FIG[0]) && ok;
     for (var i = 0; i < Pics.ICON_COUNT; i++) {
         var light = WatchUi.loadResource(Pics.icon(i, false)) as Graphics.BitmapType;
@@ -754,14 +729,21 @@ function testReadingSizes(logger as Test.Logger) as Boolean {
         ok = T.eq(logger, "same width in both themes " + i, dark.getWidth(), light.getWidth()) && ok;
     }
     var gear = v.blockAt(Sn.DI2);
-    var gearWidth = dc.getTextWidthInPixels(gear.big, font) + dc.getTextWidthInPixels(gear.big2, font)
-        + dc.getTextWidthInPixels(gear.sep, caption) + 2 * v.GAPX;
-    ok = T.eq(logger, "the whole gear fits at the standard size", gearWidth <= gear.x1 - gear.x0 - 6, true) && ok;
+    var chainring = WatchUi.loadResource(Pics.icon(Pics.DI2_ICON, false)) as Graphics.BitmapType;
+    var gearWidth = chainring.getWidth() + v.GAPX + dc.getTextWidthInPixels(gear.big + gear.sep + gear.big2, font);
+    ok = T.eq(logger, "the gear and chainring fit at the standard size", gearWidth <= gear.x1 - gear.x0 - 6, true) && ok;
     var power = v.blockAt(Sn.PWR);
     var bolt = WatchUi.loadResource(Pics.icon(Pics.POWER_ICON, false)) as Graphics.BitmapType;
     var powerWidth = bolt.getWidth() + dc.getTextWidthInPixels(power.big, font)
         + dc.getTextWidthInPixels(power.tag, caption) + 2 * v.GAPX;
     ok = T.eq(logger, "the standard power reading fits with its label and icon", powerWidth <= power.x1 - power.x0 - 6, true) && ok;
+
+    Cfg.display[Sn.HR] = DisplayMode.HIDDEN;
+    v.onUpdate(dc);
+    gear = v.blockAt(2);
+    gearWidth = chainring.getWidth() + v.GAPX + dc.getTextWidthInPixels(gear.big + gear.sep + gear.big2, caption);
+    ok = T.eq(logger, "the compact gear and chainring fit with three sensors", gearWidth <= gear.x1 - gear.x0 - v.GAPX, true) && ok;
+    T.defaultDisplay();
     return ok;
 }
 
